@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Generador de data.js · Corrupción PP-PSOE</title>
+<style>
+  body { font-family: system-ui, sans-serif; max-width: 720px; margin: 40px auto; padding: 20px; background: #f8f9fa; color: #212529; }
+  h1 { color: #0d6efd; }
+  code { background: #e9ecef; padding: 2px 6px; border-radius: 4px; }
+  button { padding: 12px 24px; font-size: 16px; background: #0d6efd; color: #fff; border: none; border-radius: 8px; cursor: pointer; font-weight: 600; }
+  button:disabled { background: #adb5bd; cursor: not-allowed; }
+  #log { background: #1e1e1e; color: #d4d4d4; padding: 16px; border-radius: 8px; height: 340px; overflow-y: auto; font-family: monospace; font-size: 13px; white-space: pre-wrap; margin-top: 20px; }
+  .ok  { color: #4caf50; }
+  .err { color: #f44336; }
+  .info { color: #64b5f6; }
+  .warn { color: #ff9800; }
+</style>
+</head>
+<body>
+  <h1>🔄 Generador de data.js</h1>
+  <p>Pulsa el botón para descargar los <strong>405 casos</strong> del repositorio <code>dmartinezh97/corrupcion-ppsoe-data</code> y generar el archivo <code>data.js</code>.</p>
+  <p><small>Si al abrir este archivo con doble clic da error de CORS, súbelo a tu repo y ábrelo desde <code>https://adrianlpdev.github.io/PPSoe/downloader.html</code>.</small></p>
+  <button id="start">Descargar data.js</button>
+  <pre id="log"></pre>
+
+<script src="https://cdn.jsdelivr.net/npm/js-yaml@4.1.0/dist/js-yaml.min.js"></script>
+<script>
+const OWNER = 'dmartinezh97';
+const NAME  = 'corrupcion-ppsoe-data';
+const logEl = document.getElementById('log');
+const btn   = document.getElementById('start');
+
+function log(msg, cls) {
+  const s = document.createElement('span');
+  s.className = cls || '';
+  s.textContent = msg + '\n';
+  logEl.appendChild(s);
+  logEl.scrollTop = logEl.scrollHeight;
+}
+
+async function fetchList(ruta) {
+  const res = await fetch(`https://api.github.com/repos/${OWNER}/${NAME}/contents/${ruta}`);
+  if (!res.ok) throw new Error(`HTTP ${res.status} al listar ${ruta}`);
+  const data = await res.json();
+  return data.filter(f => f.name.endsWith('.md'));
+}
+
+async function fetchCaso(url, partido) {
+  try {
+    const res = await fetch(url);
+    if (!res.ok) return null;
+    const text = await res.text();
+    const m = text.match(/^---\s*\r?\n([\s\S]*?)\r?\n---/);
+    const yamlText = m ? m[1] : text;
+    let data;
+    try { data = jsyaml.load(yamlText); } catch (e) { return null; }
+    if (!data || typeof data !== 'object') return null;
+    return {
+      nombre:  data.nombre  || data.name  || 'Sin nombre',
+      partido: (data.partido || data.party || partido).toUpperCase(),
+      anio:    data.año || data.anio || data.year || null,
+      estado:  data.estado || data.status || 'Desconocido',
+      coste:   typeof data.coste === 'number' ? data.coste : (parseFloat(data.coste) || 0),
+      lugar:   data.lugar || data.ubicacion || data.place || 'No especificado',
+      resumen: data.resumen || data.summary || ''
+    };
+  } catch (e) { return null; }
+}
+
+btn.addEventListener('click', async () => {
+  btn.disabled = true;
+  logEl.innerHTML = '';
+  log('Iniciando descarga...', 'info');
+  try {
+    const todos = [];
+    for (const [ruta, partido] of [['casos/pp', 'PP'], ['casos/psoe', 'PSOE']]) {
+      const files = await fetchList(ruta);
+      log(`${partido}: ${files.length} archivos encontrados`, 'info');
+      for (let i = 0; i < files.length; i += 10) {
+        const lote = files.slice(i, i + 10);
+        const parsed = await Promise.all(lote.map(f => fetchCaso(f.download_url, partido)));
+        parsed.forEach(c => { if (c) todos.push(c); });
+        log(`  Progreso: ${todos.length} casos parseados`);
+      }
+    }
+    todos.sort((a, b) => a.nombre.localeCompare(b.nombre));
+    log(`✅ Total: ${todos.length} casos`, 'ok');
+
+    const jsContent = `// Generado automáticamente el ${new Date().toISOString()}\n// ${todos.length} casos de corrupción PP-PSOE\nwindow.__CASOS = ${JSON.stringify(todos, null, 2)};\n`;
+    const blob = new Blob([jsContent], { type: 'application/javascript;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'data.js';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+    log('✅ data.js descargado. Guárdalo en la misma carpeta que este archivo y abre index.html.', 'ok');
+  } catch (err) {
+    log('❌ Error: ' + err.message, 'err');
+    console.error(err);
+  } finally {
+    btn.disabled = false;
+  }
+});
+</script>
+</body>
+</html>
