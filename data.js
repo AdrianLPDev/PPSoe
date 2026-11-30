@@ -3645,8 +3645,7 @@ window.__CASOS = [
     "coste": 700000,
     "lugar": "Ribadumia y otros municipios; Pontevedra, Lugo y Asturias",
     "resumen": "Cebra, conformidad fiscal y antigua causa de contrabando: procedimientos con resultados distintos"
-  }
-  [
+  },
   {
     "nombre": "Financiación irregular de VOX (donaciones en efectivo)",
     "partido": "VOX",
