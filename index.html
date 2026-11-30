@@ -243,91 +243,42 @@
 </footer>
 
 <script>
-  // ==== CONFIGURACIÓN ====
-  // Ajusta estas rutas si la estructura del repo es distinta
-  const REPO_OWNER = 'dmartinezh97';
-  const REPO_NAME  = 'corrupcion-ppsoe-data';
-  const PATHS = { PP: 'casos/pp', PSOE: 'casos/psoe' };
-
 window.__libsReady.then(async function () {
-    const loadingEl   = document.getElementById('loading');
-    const loadingDet  = document.getElementById('loading-detail');
-    const errorEl     = document.getElementById('error');
-    const errorMsgEl  = document.getElementById('error-message');
-    const contentEl   = document.getElementById('content');
+  const loadingEl  = document.getElementById('loading');
+  const loadingDet = document.getElementById('loading-detail');
+  const errorEl    = document.getElementById('error');
+  const errorMsgEl = document.getElementById('error-message');
+  const contentEl  = document.getElementById('content');
 
-    loadingEl.style.display = 'block';
+  loadingEl.style.display = 'block';
+  loadingDet.textContent = 'Cargando casos…';
 
-    try {
-      loadingDet.textContent = 'Listando archivos…';
-      const [ppFiles, psoeFiles] = await Promise.all([
-        fetchFileList(PATHS.PP),
-        fetchFileList(PATHS.PSOE)
-      ]);
+  try {
+    const res = await fetch('casos.json');
+    if (!res.ok) throw new Error(`No se pudo cargar casos.json (HTTP ${res.status})`);
+    const allCasos = await res.json();
 
-      loadingDet.textContent = `Descargando ${ppFiles.length + psoeFiles.length} casos…`;
+    const stats = computeStats(allCasos);
+    renderStats(stats);
+    renderCharts(stats);
+    setupFilters(allCasos);
 
-      const allCasos = [];
-      const tasks = [
-        ...ppFiles.map(f  => fetchCaso(f.download_url, 'PP')),
-        ...psoeFiles.map(f => fetchCaso(f.download_url, 'PSOE'))
-      ];
-      const results = await Promise.all(tasks);
-      results.forEach(c => { if (c) allCasos.push(c); });
+    loadingEl.style.display = 'none';
+    contentEl.style.display = 'block';
+    document.getElementById('footer-count').textContent = allCasos.length;
 
-      allCasos.sort((a, b) => a.nombre.localeCompare(b.nombre));
-
-      const stats = computeStats(allCasos);
-      renderStats(stats);
-      renderCharts(stats);
-      setupFilters(allCasos);
-
-      loadingEl.style.display = 'none';
-      contentEl.style.display = 'block';
-      document.getElementById('footer-count').textContent = allCasos.length;
-
-    } catch (error) {
-      console.error('Error al cargar los datos:', error);
-      loadingEl.style.display = 'none';
-      errorEl.style.display = 'block';
-      errorMsgEl.textContent = error.message || 'Error desconocido.';
-    }
+  } catch (error) {
+    console.error('Error al cargar los datos:', error);
+    loadingEl.style.display = 'none';
+    errorEl.style.display = 'block';
+    errorMsgEl.textContent = error.message || 'Error desconocido.';
+  }
 }).catch(function (e) {
   console.error('Error inicializando la app:', e);
 });
 
-  async function fetchFileList(path) {
-    const url = `https://api.github.com/repos/${REPO_OWNER}/${REPO_NAME}/contents/${path}`;
-    const res = await fetch(url);
-    if (!res.ok) {
-      throw new Error(`No se pudo listar "${path}" (HTTP ${res.status}). Verifica que la carpeta exista en el repositorio.`);
-    }
-    const data = await res.json();
-    return data.filter(item => item.type === 'file' && item.name.endsWith('.md'));
-  }
+  
 
-  async function fetchCaso(url, partidoFallback) {
-    try {
-      const res = await fetch(url);
-      if (!res.ok) return null;
-      const text = await res.text();
-      const data = jsyaml.load(text);
-      if (!data || typeof data !== 'object') return null;
-
-      return {
-        nombre:  data.nombre  || data.name    || 'Sin nombre',
-        partido: (data.partido || data.party || partidoFallback || '').toUpperCase(),
-        anio:    data.año || data.anio || data.year || null,
-        estado:  data.estado || data.status || 'Desconocido',
-        coste:   typeof data.coste === 'number' ? data.coste : (parseFloat(data.coste) || 0),
-        lugar:   data.lugar || data.ubicacion || data.place || 'No especificado',
-        resumen: data.resumen || data.summary || ''
-      };
-    } catch (e) {
-      console.warn('Error al parsear', url, e);
-      return null;
-    }
-  }
 
   function computeStats(casos) {
     const total = casos.length;
