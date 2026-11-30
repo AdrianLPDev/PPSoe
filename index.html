@@ -44,9 +44,9 @@
   </div>
 
   <div id="no-data" class="alert alert-warning my-4">
-    <h4 class="alert-heading">⚠️ No se encuentra <code>data.js</code></h4>
-    <p>Sube el archivo <code>data.js</code> a la raíz del repositorio, junto a este <code>index.html</code>.</p>
-    <p class="mb-0">Si lo tienes en <code>backup/</code>, cambia <code>&lt;script src="data.js"&gt;</code> por <code>&lt;script src="backup/data.js"&gt;</code> al final del archivo.</p>
+    <h4 class="alert-heading">⚠️ No se encuentra o no se pudo cargar <code>data.js</code></h4>
+    <p>Revisa que <code>data.js</code> esté en la raíz del repo y que sea JavaScript válido (sin cortes).</p>
+    <p class="mb-0">Abre la consola (F12) para ver el error de sintaxis exacto si lo hay.</p>
   </div>
 
   <div id="error" class="alert alert-danger my-4">
@@ -133,7 +133,6 @@
   <small>Datos propios · <span id="footer-count">0</span> casos cargados</small>
 </footer>
 
-<!-- ▼▼▼ Aquí cargamos TU data.js ▼▼▼ -->
 <script src="data.js"></script>
 
 <script>
@@ -144,30 +143,49 @@
   const noDataEl   = document.getElementById('no-data');
   const contentEl  = document.getElementById('content');
 
+  const COLORES_PARTIDOS = {
+    'PP':   '#0d6efd',
+    'PSOE': '#dc3545',
+    'VOX':  '#00a651',
+    'PSA':  '#6f42c1',
+    'UM':   '#fd7e14',
+    'AP':   '#20c997',
+    'Otros':'#6c757d'
+  };
+
+  // Declarada fuera del try para que TODAS las funciones la vean.
+  let allCasos = null;
+
   loadingEl.style.display = 'block';
 
-  if (!window.__CASOS || !Array.isArray(window.__CASOS) || !window.__CASOS.length) {
-    loadingEl.style.display = 'none';
-    noDataEl.style.display = 'block';
-    return;
-  }
-
   try {
-    const allCasos = window.__CASOS.slice().sort((a, b) => a.nombre.localeCompare(b.nombre));
+    if (!window.__CASOS || !Array.isArray(window.__CASOS) || window.__CASOS.length === 0) {
+      throw new Error('data.js no está cargado, no contiene un array, o está vacío. Revisa la sintaxis (posible truncamiento).');
+    }
+
+    allCasos = window.__CASOS.slice().sort((a, b) =>
+      (a.nombre || '').localeCompare(b.nombre || '')
+    );
+
     const stats = computeStats(allCasos);
     renderStats(stats);
-    renderCharts(stats);
+    renderCharts(stats, allCasos);
     setupFilters(allCasos);
 
     loadingEl.style.display = 'none';
     contentEl.style.display = 'block';
     document.getElementById('footer-count').textContent = allCasos.length;
     document.getElementById('footer-count-nav').textContent = allCasos.length;
+
   } catch (err) {
-    console.error(err);
+    console.error('[init]', err);
     loadingEl.style.display = 'none';
-    errorEl.style.display = 'block';
-    errorMsgEl.textContent = err.message;
+    if (!window.__CASOS) {
+      noDataEl.style.display = 'block';
+    } else {
+      errorEl.style.display = 'block';
+      errorMsgEl.textContent = err.message;
+    }
   }
 
   function computeStats(casos) {
@@ -177,9 +195,15 @@
     const vox   = casos.filter(c => c.partido === 'VOX').length;
     const costeTotal = casos.reduce((s, c) => s + (Number(c.coste) || 0), 0);
     const porAnio = {};
-    casos.forEach(c => { if (c.anio && !isNaN(c.anio)) porAnio[c.anio] = (porAnio[c.anio] || 0) + 1; });
+    casos.forEach(c => {
+      if (c.anio && !isNaN(c.anio)) porAnio[c.anio] = (porAnio[c.anio] || 0) + 1;
+    });
     const anios = Object.keys(porAnio).sort((a, b) => a - b);
-    return { total, pp, psoe, vox, costeTotal, anios, conteoAnios: anios.map(a => porAnio[a]) };
+    return {
+      total, pp, psoe, vox, costeTotal,
+      anios,
+      conteoAnios: anios.map(a => porAnio[a])
+    };
   }
 
   function renderStats(s) {
@@ -190,42 +214,29 @@
     document.getElementById('total-coste').textContent = formatCurrency(s.costeTotal);
   }
 
-  // Mapa de colores por partido
-  const COLORES_PARTIDOS = {
-    'PP': '#0d6efd',
-    'PSOE': '#dc3545',
-    'VOX': '#00a651',
-    'PNV': '#008000',
-    'ERC': '#FFD700',
-    'Junts': '#00CED1',
-    'Ciudadanos': '#FF8C00',
-    'Otros': '#6c757d'
-  };
+  function renderCharts(s, casos) {
+    // Donut dinámico: agrupa por partido
+    const conteo = {};
+    casos.forEach(c => {
+      const p = c.partido || 'Otros';
+      conteo[p] = (conteo[p] || 0) + 1;
+    });
+    const labels = Object.keys(conteo);
+    const data   = labels.map(l => conteo[l]);
+    const colors = labels.map(l => COLORES_PARTIDOS[l] || COLORES_PARTIDOS['Otros']);
 
-  function renderCharts(s) {
-      // Gráfico de dona dinámico
-  const partidos = [...new Set(allCasos.map(c => c.partido))]; // Obtiene partidos únicos
-  const conteoPartidos = partidos.map(p => allCasos.filter(c => c.partido === p).length);
-  const colores = partidos.map(p => COLORES_PARTIDOS[p] || COLORES_PARTIDOS['Otros']);
-
-  new Chart(document.getElementById('chart-partido'), {
-    type: 'doughnut',
-    data: {
-      labels: partidos,
-      datasets: [{
-        data: conteoPartidos,
-        backgroundColor: colores,
-        borderWidth: 0
-      }]
-    },
-    options: {
+    new Chart(document.getElementById('chart-partido'), {
+      type: 'doughnut',
+      data: { labels, datasets: [{ data, backgroundColor: colors, borderWidth: 0 }] },
+      options: {
         responsive: true,
         plugins: {
           legend: { position: 'bottom' },
-          tooltip: { callbacks: { label: c => `${c.label}: ${c.raw} casos` } }
+          tooltip: { callbacks: { label: ctx => `${ctx.label}: ${ctx.raw} casos` } }
         }
       }
     });
+
     new Chart(document.getElementById('chart-anio'), {
       type: 'bar',
       data: {
@@ -267,41 +278,43 @@
     });
     if (casos.length > 500) {
       const tr = document.createElement('tr');
-      tr.innerHTML = `<td colspan="6" class="text-center text-muted">Mostrando 500 de ${casos.length} casos. Usa los filtros para refinar.</td>`;
+      tr.innerHTML = `<td colspan="6" class="text-center text-muted">Mostrando 500 de ${casos.length} casos.</td>`;
       tbody.appendChild(tr);
     }
   }
 
-  function setupFilters(allCasos) {
+  function setupFilters(casos) {
     const fp = document.getElementById('filter-partido');
     const si = document.getElementById('search-input');
     const ss = document.getElementById('sort-select');
     const rb = document.getElementById('reset-filters');
 
-    // Rellenar el filtro dinámicamente
-    const partidosUnicos = [...new Set(allCasos.map(c => c.partido))].sort();
+    // Poblar filtro de partidos dinámicamente
+    const partidosUnicos = [...new Set(casos.map(c => c.partido).filter(Boolean))].sort();
     partidosUnicos.forEach(p => {
-      const option = document.createElement('option');
-      option.value = p;
-      option.textContent = p;
-      fp.appendChild(option);
+      const opt = document.createElement('option');
+      opt.value = p;
+      opt.textContent = p;
+      fp.appendChild(opt);
     });
-    
+
     function apply() {
       const partido = fp.value;
       const search  = si.value.toLowerCase().trim();
       const sort    = ss.value;
-      let filtered = allCasos.filter(c => {
+
+      let filtered = casos.filter(c => {
         const mp = partido === 'todos' || c.partido === partido;
         const ms = !search ||
-          (c.nombre && c.nombre.toLowerCase().includes(search)) ||
-          (c.lugar && c.lugar.toLowerCase().includes(search)) ||
+          (c.nombre  && c.nombre.toLowerCase().includes(search))  ||
+          (c.lugar   && c.lugar.toLowerCase().includes(search))   ||
           (c.resumen && c.resumen.toLowerCase().includes(search));
         return mp && ms;
       });
+
       filtered.sort((a, b) => {
         switch (sort) {
-          case 'nombre':     return a.nombre.localeCompare(b.nombre);
+          case 'nombre':     return (a.nombre || '').localeCompare(b.nombre || '');
           case 'coste-desc': return (b.coste || 0) - (a.coste || 0);
           case 'coste-asc':  return (a.coste || 0) - (b.coste || 0);
           case 'anio-desc':  return (b.anio || 0) - (a.anio || 0);
@@ -309,13 +322,20 @@
         }
         return 0;
       });
+
       renderTable(filtered);
     }
 
     fp.addEventListener('change', apply);
     si.addEventListener('input', apply);
     ss.addEventListener('change', apply);
-    rb.addEventListener('click', () => { fp.value = 'todos'; si.value = ''; ss.value = 'nombre'; apply(); });
+    rb.addEventListener('click', () => {
+      fp.value = 'todos';
+      si.value = '';
+      ss.value = 'nombre';
+      apply();
+    });
+
     apply();
   }
 
@@ -328,9 +348,9 @@
   }
 
   function escapeHtml(t) {
-    if (!t) return '';
+    if (t === null || t === undefined) return '';
     const d = document.createElement('div');
-    d.textContent = t;
+    d.textContent = String(t);
     return d.innerHTML;
   }
 })();

@@ -1,4 +1,4 @@
-// Generado automáticamente el 2026-11-30T22:03:21.529Z
+// Datos cogidos a fecha 30/11/2026 23:59
 // 405 casos de corrupción PP-PSOE
 window.__CASOS = [
   {
