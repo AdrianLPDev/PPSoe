@@ -3665,15 +3665,6 @@ window.__CASOS = [
     "resumen": "El entramado empresarial vinculado a Kiko Méndez-Monasterio y Gabriel Ariza (Tizona Comunicación) facturó más de 1,3 millones de euros a VOX en un solo año. Exdirigentes como Ortega Smith e Iván Espinosa de los Monteros han denunciado que estas sociedades instrumentales operan como un 'parapartido' que desvía recursos del partido.[reference:2][reference:3]"
   },
   {
-    "nombre": "Caso Fundación Disenso: desvío de fondos",
-    "partido": "VOX",
-    "anio": 2026,
-    "estado": "Denuncias internas / Fiscalización pendiente",
-    "coste": 10900000,
-    "lugar": "Nacional",
-    "resumen": "VOX ha transferido 10,9 millones de euros a la Fundación Disenso (presidida por Santiago Abascal) en cinco años. Exdirigentes como Macarena Olona han señalado a esta fundación como un posible 'carril de desvío de dinero' hacia pagos opacos, aunque no se han aportado pruebas documentales concluyentes.[reference:4][reference:5]"
-  },
-  {
     "nombre": "Caso Sobresueldos y cuentas opacas en VOX",
     "partido": "VOX",
     "anio": 2026,
@@ -3841,15 +3832,6 @@ window.__CASOS = [
     "coste": 0,
     "lugar": "Nacional",
     "resumen": "El Tribunal de Cuentas sancionó a VOX en abril de 2025 con 862.496 € por considerar que los ingresos por merchandising entre 2018 y 2020 eran donaciones ilegales. En junio de 2026 el Tribunal Supremo anuló la sanción al concluir que la resolución sancionadora 'carece de base probatoria' y que el partido había instruido a sus militantes para no aceptar más de 300 € en efectivo."
-  },
-  {
-    "nombre": "Caso Tizona (Facturación de asesores de Abascal)",
-    "partido": "VOX",
-    "anio": 2026,
-    "estado": "Investigación periodística / Denuncias internas",
-    "coste": 1300000,
-    "lugar": "Nacional",
-    "resumen": "Tizona Comunicación, empresa vinculada a los principales asesores de Santiago Abascal (Kiko Méndez-Monasterio y Gabriel Ariza), facturó casi 1,3 millones de euros a VOX en un solo año, coincidiendo con el desembarco del partido en las instituciones y la recepción de fondos públicos. Exdirigentes han denunciado que este entramado opera como un 'parapartido'. No hay condena judicial."
   },
   {
     "nombre": "Caso Fundación Disenso (Transferencias de VOX)",
