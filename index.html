@@ -96,9 +96,6 @@
           <label class="form-label fw-bold">Filtrar por partido</label>
           <select id="filter-partido" class="form-select">
             <option value="todos">Todos</option>
-            <option value="PP">PP</option>
-            <option value="PSOE">PSOE</option>
-            <option value="VOX">VOX</option>
           </select>
         </div>
         <div class="col-md-4">
@@ -193,14 +190,35 @@
     document.getElementById('total-coste').textContent = formatCurrency(s.costeTotal);
   }
 
+  // Mapa de colores por partido
+  const COLORES_PARTIDOS = {
+    'PP': '#0d6efd',
+    'PSOE': '#dc3545',
+    'VOX': '#00a651',
+    'PNV': '#008000',
+    'ERC': '#FFD700',
+    'Junts': '#00CED1',
+    'Ciudadanos': '#FF8C00',
+    'Otros': '#6c757d'
+  };
+
   function renderCharts(s) {
-    new Chart(document.getElementById('chart-partido'), {
-      type: 'doughnut',
-      data: {
-        labels: ['PP', 'PSOE', 'VOX'],
-        datasets: [{ data: [s.pp, s.psoe, s.vox], backgroundColor: ['#0d6efd', '#dc3545', '#00a651'], borderWidth: 0 }]
-      },
-      options: {
+      // Gráfico de dona dinámico
+  const partidos = [...new Set(allCasos.map(c => c.partido))]; // Obtiene partidos únicos
+  const conteoPartidos = partidos.map(p => allCasos.filter(c => c.partido === p).length);
+  const colores = partidos.map(p => COLORES_PARTIDOS[p] || COLORES_PARTIDOS['Otros']);
+
+  new Chart(document.getElementById('chart-partido'), {
+    type: 'doughnut',
+    data: {
+      labels: partidos,
+      datasets: [{
+        data: conteoPartidos,
+        backgroundColor: colores,
+        borderWidth: 0
+      }]
+    },
+    options: {
         responsive: true,
         plugins: {
           legend: { position: 'bottom' },
@@ -260,6 +278,15 @@
     const ss = document.getElementById('sort-select');
     const rb = document.getElementById('reset-filters');
 
+    // Rellenar el filtro dinámicamente
+    const partidosUnicos = [...new Set(allCasos.map(c => c.partido))].sort();
+    partidosUnicos.forEach(p => {
+      const option = document.createElement('option');
+      option.value = p;
+      option.textContent = p;
+      fp.appendChild(option);
+    });
+    
     function apply() {
       const partido = fp.value;
       const search  = si.value.toLowerCase().trim();
