@@ -4,76 +4,108 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Corrupción PP-PSOE · Visualización de Datos</title>
-  <!-- Bootstrap 5 -->
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
-  <!-- Chart.js -->
-  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
-  <!-- js-yaml -->
-  <script src="https://cdn.jsdelivr.net/npm/js-yaml@4.1.0/dist/js-yaml.min.js"></script>
+<script>
+  // ==== Cargador de librerías con fallback multi-CDN ====
+  (function () {
+    const LIBS = [
+      {
+        name: 'Chart',
+        global: 'Chart',
+        urls: [
+          'https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.js',
+          'https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js',
+          'https://unpkg.com/chart.js@4.4.1/dist/chart.umd.js'
+        ]
+      },
+      {
+        name: 'js-yaml',
+        global: 'jsyaml',
+        urls: [
+          'https://cdn.jsdelivr.net/npm/js-yaml@4.1.0/dist/js-yaml.min.js',
+          'https://cdnjs.cloudflare.com/ajax/libs/js-yaml/4.1.0/js-yaml.min.js',
+          'https://unpkg.com/js-yaml@4.1.0/dist/js-yaml.min.js'
+        ]
+      }
+    ];
+
+    function loadWithFallback(urls, idx) {
+      idx = idx || 0;
+      return new Promise(function (resolve, reject) {
+        if (idx >= urls.length) {
+          reject(new Error('Todas las URLs fallaron para: ' + urls.join(' | ')));
+          return;
+        }
+        const s = document.createElement('script');
+        s.src = urls[idx];
+        s.onload = function () { resolve(urls[idx]); };
+        s.onerror = function () {
+          console.warn('[Loader] Falló ' + urls[idx] + ', probando siguiente…');
+          s.remove();
+          loadWithFallback(urls, idx + 1).then(resolve).catch(reject);
+        };
+        document.head.appendChild(s);
+      });
+    }
+
+    window.__libsReady = Promise.all(
+      LIBS.map(function (lib) {
+        return loadWithFallback(lib.urls).then(function (url) {
+          if (!window[lib.global]) {
+            throw new Error(lib.name + ' cargó desde ' + url + ' pero no expone el global ' + lib.global);
+          }
+          console.log('[Loader] ✓ ' + lib.name + ' OK desde ' + url);
+          return lib.name;
+        });
+      })
+    ).catch(function (err) {
+      console.error('[Loader] Error crítico:', err);
+      const showErr = function () {
+        const l = document.getElementById('loading');
+        const e = document.getElementById('error');
+        const m = document.getElementById('error-message');
+        if (l) l.style.display = 'none';
+        if (e) {
+          e.style.display = 'block';
+          if (m) m.innerHTML =
+            '<strong>No se pudieron cargar las librerías (Chart.js / js-yaml).</strong><br>' +
+            'Esto ocurre cuando el navegador o la red bloquean los CDNs. Prueba a:<br>' +
+            '• Desactivar el bloqueador de anuncios para este sitio<br>' +
+            '• Abrir en una pestaña de incógnito<br>' +
+            '• Cambiar de red (por ejemplo, datos móviles)<br><br>' +
+            '<small>Detalle técnico: ' + err.message + '</small>';
+        }
+      };
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', showErr);
+      } else {
+        showErr();
+      }
+      throw err;
+    });
+  })();
+</script>
   <style>
-    body {
-      background-color: #f8f9fa;
-    }
-    .stat-card {
-      border-left: 5px solid #0d6efd;
-      transition: transform 0.2s;
-    }
-    .stat-card:hover {
-      transform: translateY(-3px);
-      box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
-    }
-    .stat-card.pp {
-      border-left-color: #0d6efd;
-    }
-    .stat-card.psoe {
-      border-left-color: #dc3545;
-    }
-    .stat-card.total {
-      border-left-color: #198754;
-    }
-    .stat-card.cost {
-      border-left-color: #ffc107;
-    }
-    .table-container {
-      background: white;
-      border-radius: 12px;
-      padding: 1.5rem;
-      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
-    }
-    .badge-pp {
-      background-color: #0d6efd;
-    }
-    .badge-psoe {
-      background-color: #dc3545;
-    }
-    .chart-container {
-      background: white;
-      border-radius: 12px;
-      padding: 1rem;
-      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
-      height: 100%;
-    }
-    #loading {
-      display: none;
-    }
-    #error {
-      display: none;
-    }
-    .table th {
-      white-space: nowrap;
-    }
-    .table td {
-      vertical-align: middle;
-    }
-    .coste {
-      font-weight: 600;
-      color: #198754;
-    }
+    body { background-color: #f8f9fa; }
+    .stat-card { border-left: 5px solid #0d6efd; transition: transform 0.2s; }
+    .stat-card:hover { transform: translateY(-3px); box-shadow: 0 4px 15px rgba(0,0,0,0.1); }
+    .stat-card.pp { border-left-color: #0d6efd; }
+    .stat-card.psoe { border-left-color: #dc3545; }
+    .stat-card.total { border-left-color: #198754; }
+    .stat-card.cost { border-left-color: #ffc107; }
+    .table-container { background: white; border-radius: 12px; padding: 1.5rem; box-shadow: 0 2px 10px rgba(0,0,0,0.05); }
+    .badge-pp { background-color: #0d6efd; }
+    .badge-psoe { background-color: #dc3545; }
+    .chart-container { background: white; border-radius: 12px; padding: 1rem; box-shadow: 0 2px 10px rgba(0,0,0,0.05); height: 100%; }
+    #loading { display: none; }
+    #error { display: none; }
+    .table th { white-space: nowrap; }
+    .table td { vertical-align: middle; }
+    .coste { font-weight: 600; color: #198754; }
   </style>
 </head>
 <body>
 
-<!-- Navbar -->
 <nav class="navbar navbar-expand-lg navbar-dark bg-dark mb-4">
   <div class="container">
     <a class="navbar-brand" href="#">🔍 Corrupción PP-PSOE</a>
@@ -86,15 +118,14 @@
 
 <div class="container pb-5">
 
-  <!-- Spinner -->
   <div id="loading" class="text-center my-5">
     <div class="spinner-border text-primary" role="status" style="width: 3rem; height: 3rem;">
       <span class="visually-hidden">Cargando datos...</span>
     </div>
     <p class="mt-3 text-muted">Cargando casos desde GitHub...</p>
+    <p class="text-muted small" id="loading-detail"></p>
   </div>
 
-  <!-- Error -->
   <div id="error" class="alert alert-danger my-4" role="alert">
     <h4 class="alert-heading">Error al cargar los datos</h4>
     <p id="error-message"></p>
@@ -102,10 +133,8 @@
     <p class="mb-0">Verifica tu conexión a internet o intenta recargar la página.</p>
   </div>
 
-  <!-- Contenido principal -->
   <div id="content" style="display: none;">
 
-    <!-- Tarjetas de resumen -->
     <div class="row g-4 mb-4">
       <div class="col-md-3">
         <div class="card stat-card total h-100">
@@ -141,7 +170,6 @@
       </div>
     </div>
 
-    <!-- Gráficos -->
     <div class="row g-4 mb-4">
       <div class="col-md-4">
         <div class="chart-container">
@@ -157,7 +185,6 @@
       </div>
     </div>
 
-    <!-- Filtros y tabla -->
     <div class="table-container">
       <div class="row mb-3 g-2">
         <div class="col-md-3">
@@ -199,9 +226,7 @@
               <th>Lugar</th>
             </tr>
           </thead>
-          <tbody id="table-body">
-            <!-- Se llena dinámicamente -->
-          </tbody>
+          <tbody id="table-body"></tbody>
         </table>
       </div>
     </div>
@@ -213,56 +238,50 @@
   <small>
     Datos extraídos del repositorio
     <a href="https://github.com/dmartinezh97/corrupcion-ppsoe-data" target="_blank" class="text-warning">corrupcion-ppsoe-data</a>
-    · Licencia CC BY-SA 4.0
     · <span id="footer-count">0</span> casos cargados
   </small>
 </footer>
 
 <script>
-  (async function() {
-    const loadingEl = document.getElementById('loading');
-    const errorEl = document.getElementById('error');
-    const errorMsgEl = document.getElementById('error-message');
-    const contentEl = document.getElementById('content');
+  // ==== CONFIGURACIÓN ====
+  // Ajusta estas rutas si la estructura del repo es distinta
+  const REPO_OWNER = 'dmartinezh97';
+  const REPO_NAME  = 'corrupcion-ppsoe-data';
+  const PATHS = { PP: 'casos/pp', PSOE: 'casos/psoe' };
 
-    // Mostrar spinner
+window.__libsReady.then(async function () {
+    const loadingEl   = document.getElementById('loading');
+    const loadingDet  = document.getElementById('loading-detail');
+    const errorEl     = document.getElementById('error');
+    const errorMsgEl  = document.getElementById('error-message');
+    const contentEl   = document.getElementById('content');
+
     loadingEl.style.display = 'block';
 
     try {
-      // 1. Obtener lista de archivos de ambos directorios
+      loadingDet.textContent = 'Listando archivos…';
       const [ppFiles, psoeFiles] = await Promise.all([
-        fetchFileList('casos/pp'),
-        fetchFileList('casos/psoe')
+        fetchFileList(PATHS.PP),
+        fetchFileList(PATHS.PSOE)
       ]);
 
-      // 2. Descargar y parsear todos los archivos
+      loadingDet.textContent = `Descargando ${ppFiles.length + psoeFiles.length} casos…`;
+
       const allCasos = [];
-      await Promise.all([
-        ...ppFiles.map(async (file) => {
-          const caso = await fetchCaso(file.download_url, 'PP');
-          if (caso) allCasos.push(caso);
-        }),
-        ...psoeFiles.map(async (file) => {
-          const caso = await fetchCaso(file.download_url, 'PSOE');
-          if (caso) allCasos.push(caso);
-        })
-      ]);
+      const tasks = [
+        ...ppFiles.map(f  => fetchCaso(f.download_url, 'PP')),
+        ...psoeFiles.map(f => fetchCaso(f.download_url, 'PSOE'))
+      ];
+      const results = await Promise.all(tasks);
+      results.forEach(c => { if (c) allCasos.push(c); });
 
-      // 3. Ordenar por nombre por defecto
       allCasos.sort((a, b) => a.nombre.localeCompare(b.nombre));
 
-      // 4. Calcular estadísticas
       const stats = computeStats(allCasos);
-
-      // 5. Renderizar todo
       renderStats(stats);
       renderCharts(stats);
-      renderTable(allCasos);
-
-      // 6. Configurar filtros
       setupFilters(allCasos);
 
-      // 7. Ocultar spinner y mostrar contenido
       loadingEl.style.display = 'none';
       contentEl.style.display = 'block';
       document.getElementById('footer-count').textContent = allCasos.length;
@@ -271,72 +290,54 @@
       console.error('Error al cargar los datos:', error);
       loadingEl.style.display = 'none';
       errorEl.style.display = 'block';
-      errorMsgEl.textContent = error.message || 'Error desconocido al cargar los datos.';
+      errorMsgEl.textContent = error.message || 'Error desconocido.';
     }
-  })();
+}).catch(function (e) {
+  console.error('Error inicializando la app:', e);
+});
 
-  /**
-   * Obtiene la lista de archivos .md de un directorio del repositorio usando la API de GitHub.
-   */
   async function fetchFileList(path) {
-    const url = `https://api.github.com/repos/dmartinezh97/corrupcion-ppsoe-data/contents/${path}`;
-    const response = await fetch(url);
-    if (!response.ok) {
-      throw new Error(`Error al obtener la lista de archivos de ${path}: ${response.status} ${response.statusText}`);
+    const url = `https://api.github.com/repos/${REPO_OWNER}/${REPO_NAME}/contents/${path}`;
+    const res = await fetch(url);
+    if (!res.ok) {
+      throw new Error(`No se pudo listar "${path}" (HTTP ${res.status}). Verifica que la carpeta exista en el repositorio.`);
     }
-    const data = await response.json();
-    // Filtrar solo archivos .md y devolver su download_url
+    const data = await res.json();
     return data.filter(item => item.type === 'file' && item.name.endsWith('.md'));
   }
 
-  /**
-   * Descarga un archivo .md y lo parsea como YAML.
-   * @param {string} url - URL de descarga directa (raw).
-   * @param {string} partido - 'PP' o 'PSOE' (para asignar si el YAML no lo tiene).
-   * @returns {object|null} - Objeto con los datos del caso o null si falla.
-   */
-  async function fetchCaso(url, partido) {
+  async function fetchCaso(url, partidoFallback) {
     try {
-      const response = await fetch(url);
-      if (!response.ok) return null;
-      const text = await response.text();
-      // El archivo completo es YAML (no hay delimitadores ---)
+      const res = await fetch(url);
+      if (!res.ok) return null;
+      const text = await res.text();
       const data = jsyaml.load(text);
       if (!data || typeof data !== 'object') return null;
 
-      // Normalizar campos
       return {
-        nombre: data.nombre || 'Sin nombre',
-        partido: data.partido || partido,
-        anio: data.año || null,
-        estado: data.estado || 'Desconocido',
-        coste: typeof data.coste === 'number' ? data.coste : 0,
-        lugar: data.lugar || 'No especificado',
-        resumen: data.resumen || '',
-        // Guardamos el objeto completo por si se necesita
-        _raw: data
+        nombre:  data.nombre  || data.name    || 'Sin nombre',
+        partido: (data.partido || data.party || partidoFallback || '').toUpperCase(),
+        anio:    data.año || data.anio || data.year || null,
+        estado:  data.estado || data.status || 'Desconocido',
+        coste:   typeof data.coste === 'number' ? data.coste : (parseFloat(data.coste) || 0),
+        lugar:   data.lugar || data.ubicacion || data.place || 'No especificado',
+        resumen: data.resumen || data.summary || ''
       };
     } catch (e) {
-      console.warn(`Error al parsear ${url}:`, e);
+      console.warn('Error al parsear', url, e);
       return null;
     }
   }
 
-  /**
-   * Calcula estadísticas agregadas.
-   */
   function computeStats(casos) {
     const total = casos.length;
-    const pp = casos.filter(c => c.partido === 'PP').length;
-    const psoe = casos.filter(c => c.partido === 'PSOE').length;
-    const costeTotal = casos.reduce((sum, c) => sum + c.coste, 0);
+    const pp    = casos.filter(c => c.partido === 'PP').length;
+    const psoe  = casos.filter(c => c.partido === 'PSOE').length;
+    const costeTotal = casos.reduce((s, c) => s + c.coste, 0);
 
-    // Casos por año (solo años válidos)
     const porAnio = {};
     casos.forEach(c => {
-      if (c.anio && !isNaN(c.anio)) {
-        porAnio[c.anio] = (porAnio[c.anio] || 0) + 1;
-      }
+      if (c.anio && !isNaN(c.anio)) porAnio[c.anio] = (porAnio[c.anio] || 0) + 1;
     });
     const anios = Object.keys(porAnio).sort((a, b) => a - b);
     const conteoAnios = anios.map(a => porAnio[a]);
@@ -344,163 +345,103 @@
     return { total, pp, psoe, costeTotal, anios, conteoAnios };
   }
 
-  /**
-   * Renderiza las tarjetas de resumen.
-   */
-  function renderStats(stats) {
-    document.getElementById('total-casos').textContent = stats.total;
-    document.getElementById('total-pp').textContent = stats.pp;
-    document.getElementById('total-psoe').textContent = stats.psoe;
-    document.getElementById('total-coste').textContent = formatCurrency(stats.costeTotal);
+  function renderStats(s) {
+    document.getElementById('total-casos').textContent  = s.total;
+    document.getElementById('total-pp').textContent     = s.pp;
+    document.getElementById('total-psoe').textContent   = s.psoe;
+    document.getElementById('total-coste').textContent  = formatCurrency(s.costeTotal);
   }
 
-  /**
-   * Renderiza los gráficos con Chart.js.
-   */
-  function renderCharts(stats) {
-    // Gráfico de tarta: casos por partido
-    const ctxPie = document.getElementById('chart-partido').getContext('2d');
-    new Chart(ctxPie, {
+  function renderCharts(s) {
+    new Chart(document.getElementById('chart-partido'), {
       type: 'doughnut',
       data: {
         labels: ['PP', 'PSOE'],
-        datasets: [{
-          data: [stats.pp, stats.psoe],
-          backgroundColor: ['#0d6efd', '#dc3545'],
-          borderWidth: 0
-        }]
+        datasets: [{ data: [s.pp, s.psoe], backgroundColor: ['#0d6efd', '#dc3545'], borderWidth: 0 }]
       },
       options: {
         responsive: true,
         plugins: {
           legend: { position: 'bottom' },
-          tooltip: {
-            callbacks: {
-              label: (ctx) => `${ctx.label}: ${ctx.raw} casos`
-            }
-          }
+          tooltip: { callbacks: { label: ctx => `${ctx.label}: ${ctx.raw} casos` } }
         }
       }
     });
 
-    // Gráfico de barras: casos por año
-    const ctxBar = document.getElementById('chart-anio').getContext('2d');
-    new Chart(ctxBar, {
+    new Chart(document.getElementById('chart-anio'), {
       type: 'bar',
       data: {
-        labels: stats.anios,
-        datasets: [{
-          label: 'Número de casos',
-          data: stats.conteoAnios,
-          backgroundColor: '#0d6efd',
-          borderRadius: 6
-        }]
+        labels: s.anios,
+        datasets: [{ label: 'Número de casos', data: s.conteoAnios, backgroundColor: '#0d6efd', borderRadius: 6 }]
       },
       options: {
         responsive: true,
-        plugins: {
-          legend: { display: false }
-        },
-        scales: {
-          y: { beginAtZero: true, ticks: { stepSize: 5 } },
-          x: { grid: { display: false } }
-        }
+        plugins: { legend: { display: false } },
+        scales: { y: { beginAtZero: true, ticks: { stepSize: 5 } }, x: { grid: { display: false } } }
       }
     });
   }
 
-  /**
-   * Renderiza la tabla de casos.
-   */
   function renderTable(casos) {
     const tbody = document.getElementById('table-body');
     tbody.innerHTML = '';
-
-    if (casos.length === 0) {
+    if (!casos.length) {
       tbody.innerHTML = `<tr><td colspan="6" class="text-center text-muted py-4">No se encontraron casos con los filtros seleccionados.</td></tr>`;
       return;
     }
-
-    // Limitar a 500 filas para no saturar el DOM (opcional, pero 400 es manejable)
-    const limit = 500;
-    const displayCasos = casos.slice(0, limit);
-
-    displayCasos.forEach(caso => {
+    casos.slice(0, 500).forEach(c => {
       const tr = document.createElement('tr');
-
-      // Badge del partido
-      const badgeClass = caso.partido === 'PP' ? 'badge-pp' : 'badge-psoe';
-      const badge = `<span class="badge ${badgeClass}">${caso.partido}</span>`;
-
-      // Formatear coste
-      const costeStr = caso.coste > 0 ? formatCurrency(caso.coste) : '—';
-
+      const badgeClass = c.partido === 'PP' ? 'badge-pp' : 'badge-psoe';
       tr.innerHTML = `
-        <td><strong>${escapeHtml(caso.nombre)}</strong></td>
-        <td>${badge}</td>
-        <td>${caso.anio || '—'}</td>
-        <td>${escapeHtml(caso.estado)}</td>
-        <td class="coste">${costeStr}</td>
-        <td>${escapeHtml(caso.lugar)}</td>
-      `;
+        <td><strong>${escapeHtml(c.nombre)}</strong></td>
+        <td><span class="badge ${badgeClass}">${escapeHtml(c.partido)}</span></td>
+        <td>${c.anio || '—'}</td>
+        <td>${escapeHtml(c.estado)}</td>
+        <td class="coste">${c.coste > 0 ? formatCurrency(c.coste) : '—'}</td>
+        <td>${escapeHtml(c.lugar)}</td>`;
       tbody.appendChild(tr);
     });
-
-    if (casos.length > limit) {
+    if (casos.length > 500) {
       const tr = document.createElement('tr');
-      tr.innerHTML = `<td colspan="6" class="text-center text-muted">Mostrando ${limit} de ${casos.length} casos. Usa los filtros para refinar.</td>`;
+      tr.innerHTML = `<td colspan="6" class="text-center text-muted">Mostrando 500 de ${casos.length} casos.</td>`;
       tbody.appendChild(tr);
     }
   }
 
-  /**
-   * Configura los filtros y la ordenación.
-   */
   function setupFilters(allCasos) {
     const filterPartido = document.getElementById('filter-partido');
-    const searchInput = document.getElementById('search-input');
-    const sortSelect = document.getElementById('sort-select');
-    const resetBtn = document.getElementById('reset-filters');
-
-    let currentCasos = [...allCasos];
+    const searchInput   = document.getElementById('search-input');
+    const sortSelect    = document.getElementById('sort-select');
+    const resetBtn      = document.getElementById('reset-filters');
 
     function applyFilters() {
       const partido = filterPartido.value;
-      const search = searchInput.value.toLowerCase().trim();
-      const sort = sortSelect.value;
+      const search  = searchInput.value.toLowerCase().trim();
+      const sort    = sortSelect.value;
 
-      // Filtrar
-      let filtered = currentCasos.filter(c => {
+      let filtered = allCasos.filter(c => {
         const matchPartido = partido === 'todos' || c.partido === partido;
-        const matchSearch = !search ||
+        const matchSearch  = !search ||
           c.nombre.toLowerCase().includes(search) ||
           c.lugar.toLowerCase().includes(search) ||
           (c.resumen && c.resumen.toLowerCase().includes(search));
         return matchPartido && matchSearch;
       });
 
-      // Ordenar
       filtered.sort((a, b) => {
         switch (sort) {
-          case 'nombre':
-            return a.nombre.localeCompare(b.nombre);
-          case 'coste-desc':
-            return b.coste - a.coste;
-          case 'coste-asc':
-            return a.coste - b.coste;
-          case 'anio-desc':
-            return (b.anio || 0) - (a.anio || 0);
-          case 'anio-asc':
-            return (a.anio || 0) - (b.anio || 0);
-          default:
-            return 0;
+          case 'nombre':     return a.nombre.localeCompare(b.nombre);
+          case 'coste-desc': return b.coste - a.coste;
+          case 'coste-asc':  return a.coste - b.coste;
+          case 'anio-desc':  return (b.anio || 0) - (a.anio || 0);
+          case 'anio-asc':   return (a.anio || 0) - (b.anio || 0);
+          default:           return 0;
         }
       });
 
       renderTable(filtered);
     }
 
-    // Escuchar cambios
     filterPartido.addEventListener('change', applyFilters);
     searchInput.addEventListener('input', applyFilters);
     sortSelect.addEventListener('change', applyFilters);
@@ -511,26 +452,22 @@
       applyFilters();
     });
 
-    // Aplicar filtros iniciales
     applyFilters();
   }
 
-  // Utilidades
-  function formatCurrency(value) {
-    if (value === 0) return '—';
+  function formatCurrency(v) {
+    if (!v) return '—';
     return new Intl.NumberFormat('es-ES', {
-      style: 'currency',
-      currency: 'EUR',
-      minimumFractionDigits: 0,
-      maximumFractionDigits: 0
-    }).format(value);
+      style: 'currency', currency: 'EUR',
+      minimumFractionDigits: 0, maximumFractionDigits: 0
+    }).format(v);
   }
 
-  function escapeHtml(text) {
-    if (!text) return '';
-    const div = document.createElement('div');
-    div.textContent = text;
-    return div.innerHTML;
+  function escapeHtml(t) {
+    if (!t) return '';
+    const d = document.createElement('div');
+    d.textContent = t;
+    return d.innerHTML;
   }
 </script>
 
