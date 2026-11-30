@@ -243,6 +243,41 @@
 </footer>
 
 <script>
+  async function fetchCaso(url, partidoFallback) {
+  try {
+    const res = await fetch(url);
+    if (!res.ok) return null;
+    const text = await res.text();
+
+    let data = null;
+
+    // 1. Intentar extraer solo el bloque de frontmatter (entre --- y ---)
+    const match = text.match(/^---\s*\n([\s\S]*?)\n---/);
+    if (match) {
+      // Parsear solo el contenido YAML del frontmatter
+      data = jsyaml.load(match[1]);
+    } else {
+      // 2. Si no hay delimitadores, intentar loadAll() y quedarnos con el primer documento
+      const docs = jsyaml.loadAll(text);
+      data = docs.length > 0 ? docs[0] : null;
+    }
+
+    if (!data || typeof data !== 'object') return null;
+
+    return {
+      nombre:  data.nombre  || data.name    || 'Sin nombre',
+      partido: (data.partido || data.party || partidoFallback || '').toUpperCase(),
+      anio:    data.año || data.anio || data.year || null,
+      estado:  data.estado || data.status || 'Desconocido',
+      coste:   typeof data.coste === 'number' ? data.coste : (parseFloat(data.coste) || 0),
+      lugar:   data.lugar || data.ubicacion || data.place || 'No especificado',
+      resumen: data.resumen || data.summary || ''
+    };
+  } catch (e) {
+    console.warn('Error al parsear', url, e.message);
+    return null;
+  }
+}
 window.__libsReady.then(async function () {
   const loadingEl  = document.getElementById('loading');
   const loadingDet = document.getElementById('loading-detail');
