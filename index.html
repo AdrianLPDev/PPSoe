@@ -3,108 +3,77 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Corrupción PP-PSOE · Visualización de Datos</title>
+  <title>Corrupción PP-PSOE-VOX · Visualización de Datos</title>
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
-  <script>
-    (function () {
-      const LIBS = [
-        { name: 'Chart', global: 'Chart', urls: [
-          'https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.js',
-          'https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js',
-          'https://unpkg.com/chart.js@4.4.1/dist/chart.umd.js'
-        ]},
-        { name: 'js-yaml', global: 'jsyaml', urls: [
-          'https://cdn.jsdelivr.net/npm/js-yaml@4.1.0/dist/js-yaml.min.js',
-          'https://cdnjs.cloudflare.com/ajax/libs/js-yaml/4.1.0/js-yaml.min.js',
-          'https://unpkg.com/js-yaml@4.1.0/dist/js-yaml.min.js'
-        ]}
-      ];
-      function loadWithFallback(urls, idx) {
-        idx = idx || 0;
-        return new Promise(function (resolve, reject) {
-          if (idx >= urls.length) return reject(new Error('Todas las URLs fallaron'));
-          const s = document.createElement('script');
-          s.src = urls[idx];
-          s.onload = () => resolve(urls[idx]);
-          s.onerror = () => { s.remove(); loadWithFallback(urls, idx + 1).then(resolve).catch(reject); };
-          document.head.appendChild(s);
-        });
-      }
-      window.__libsReady = Promise.all(
-        LIBS.map(lib => loadWithFallback(lib.urls).then(url => {
-          if (!window[lib.global]) throw new Error(lib.name + ' no expone ' + lib.global);
-          console.log('[Loader] ✓ ' + lib.name + ' desde ' + url);
-          return lib.name;
-        }))
-      ).catch(err => {
-        console.error('[Loader] Error:', err);
-        const l = document.getElementById('loading');
-        const e = document.getElementById('error');
-        const m = document.getElementById('error-message');
-        if (l) l.style.display = 'none';
-        if (e) { e.style.display = 'block'; if (m) m.textContent = 'No se pudieron cargar las librerías: ' + err.message; }
-        throw err;
-      });
-    })();
-  </script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.js"></script>
   <style>
     body { background-color: #f8f9fa; }
     .stat-card { border-left: 5px solid #0d6efd; transition: transform 0.2s; }
     .stat-card:hover { transform: translateY(-3px); box-shadow: 0 4px 15px rgba(0,0,0,0.1); }
-    .stat-card.pp { border-left-color: #0d6efd; }
+    .stat-card.pp   { border-left-color: #0d6efd; }
     .stat-card.psoe { border-left-color: #dc3545; }
-    .stat-card.total { border-left-color: #198754; }
+    .stat-card.vox  { border-left-color: #00a651; }
+    .stat-card.total{ border-left-color: #198754; }
     .stat-card.cost { border-left-color: #ffc107; }
     .table-container { background: white; border-radius: 12px; padding: 1.5rem; box-shadow: 0 2px 10px rgba(0,0,0,0.05); }
-    .badge-pp { background-color: #0d6efd; }
+    .badge-pp   { background-color: #0d6efd; }
     .badge-psoe { background-color: #dc3545; }
+    .badge-vox  { background-color: #00a651; }
+    .badge-otros{ background-color: #6c757d; }
     .chart-container { background: white; border-radius: 12px; padding: 1rem; box-shadow: 0 2px 10px rgba(0,0,0,0.05); height: 100%; }
-    #loading { display: none; }
-    #error { display: none; }
     .table th { white-space: nowrap; }
     .table td { vertical-align: middle; }
     .coste { font-weight: 600; color: #198754; }
+    #loading, #error, #no-data { display: none; }
   </style>
 </head>
 <body>
 
 <nav class="navbar navbar-expand-lg navbar-dark bg-dark mb-4">
   <div class="container">
-    <a class="navbar-brand" href="#">🔍 Corrupción PP-PSOE</a>
-    <span class="navbar-text text-light">
-      Datos abiertos del repositorio
-      <a href="https://github.com/dmartinezh97/corrupcion-ppsoe-data" target="_blank" class="text-warning">dmartinezh97/corrupcion-ppsoe-data</a>
-    </span>
+    <a class="navbar-brand" href="#">🔍 Corrupción PP-PSOE-VOX</a>
+    <span class="navbar-text text-light">Datos propios · <span id="footer-count-nav">0</span> casos</span>
   </div>
 </nav>
 
 <div class="container pb-5">
+
   <div id="loading" class="text-center my-5">
     <div class="spinner-border text-primary" role="status" style="width: 3rem; height: 3rem;"></div>
-    <p class="mt-3 text-muted">Cargando casos desde GitHub…</p>
-    <p class="text-muted small" id="loading-detail"></p>
+    <p class="mt-3 text-muted">Cargando datos…</p>
   </div>
 
-  <div id="error" class="alert alert-danger my-4" role="alert">
+  <div id="no-data" class="alert alert-warning my-4">
+    <h4 class="alert-heading">⚠️ No se encuentra <code>data.js</code></h4>
+    <p>Sube el archivo <code>data.js</code> a la raíz del repositorio, junto a este <code>index.html</code>.</p>
+    <p class="mb-0">Si lo tienes en <code>backup/</code>, cambia <code>&lt;script src="data.js"&gt;</code> por <code>&lt;script src="backup/data.js"&gt;</code> al final del archivo.</p>
+  </div>
+
+  <div id="error" class="alert alert-danger my-4">
     <h4 class="alert-heading">Error al cargar los datos</h4>
     <p id="error-message"></p>
   </div>
 
   <div id="content" style="display: none;">
+
     <div class="row g-4 mb-4">
-      <div class="col-md-3"><div class="card stat-card total h-100"><div class="card-body">
+      <div class="col-md-3 col-lg"><div class="card stat-card total h-100"><div class="card-body">
         <h6 class="card-subtitle mb-2 text-muted">Total de Casos</h6>
         <h2 class="card-title mb-0" id="total-casos">0</h2>
       </div></div></div>
-      <div class="col-md-3"><div class="card stat-card pp h-100"><div class="card-body">
+      <div class="col-md-3 col-lg"><div class="card stat-card pp h-100"><div class="card-body">
         <h6 class="card-subtitle mb-2 text-muted">Casos del PP</h6>
         <h2 class="card-title mb-0" id="total-pp">0</h2>
       </div></div></div>
-      <div class="col-md-3"><div class="card stat-card psoe h-100"><div class="card-body">
+      <div class="col-md-3 col-lg"><div class="card stat-card psoe h-100"><div class="card-body">
         <h6 class="card-subtitle mb-2 text-muted">Casos del PSOE</h6>
         <h2 class="card-title mb-0" id="total-psoe">0</h2>
       </div></div></div>
-      <div class="col-md-3"><div class="card stat-card cost h-100"><div class="card-body">
+      <div class="col-md-3 col-lg"><div class="card stat-card vox h-100"><div class="card-body">
+        <h6 class="card-subtitle mb-2 text-muted">Casos de VOX</h6>
+        <h2 class="card-title mb-0" id="total-vox">0</h2>
+      </div></div></div>
+      <div class="col-md-3 col-lg"><div class="card stat-card cost h-100"><div class="card-body">
         <h6 class="card-subtitle mb-2 text-muted">Coste Total</h6>
         <h2 class="card-title mb-0" id="total-coste">0 €</h2>
       </div></div></div>
@@ -129,11 +98,12 @@
             <option value="todos">Todos</option>
             <option value="PP">PP</option>
             <option value="PSOE">PSOE</option>
+            <option value="VOX">VOX</option>
           </select>
         </div>
         <div class="col-md-4">
           <label class="form-label fw-bold">Buscar</label>
-          <input type="text" id="search-input" class="form-control" placeholder="Nombre del caso, lugar...">
+          <input type="text" id="search-input" class="form-control" placeholder="Nombre del caso, lugar, resumen...">
         </div>
         <div class="col-md-3">
           <label class="form-label fw-bold">Ordenar por</label>
@@ -146,7 +116,7 @@
           </select>
         </div>
         <div class="col-md-2 d-flex align-items-end">
-          <button id="reset-filters" class="btn btn-outline-secondary w-100">Limpiar filtros</button>
+          <button id="reset-filters" class="btn btn-outline-secondary w-100">Limpiar</button>
         </div>
       </div>
       <div class="table-responsive">
@@ -158,186 +128,185 @@
         </table>
       </div>
     </div>
+
   </div>
 </div>
 
 <footer class="bg-dark text-light text-center py-3 mt-5">
-  <small>Datos extraídos de
-    <a href="https://github.com/dmartinezh97/corrupcion-ppsoe-data" target="_blank" class="text-warning">corrupcion-ppsoe-data</a>
-    · <span id="footer-count">0</span> casos cargados
-  </small>
+  <small>Datos propios · <span id="footer-count">0</span> casos cargados</small>
 </footer>
 
+<!-- ▼▼▼ Aquí cargamos TU data.js ▼▼▼ -->
+<script src="data.js"></script>
+
 <script>
-const OWNER = 'dmartinezh97';
-const NAME  = 'corrupcion-ppsoe-data';
-
-async function fetchCaso(url, partidoFallback) {
-  try {
-    const res = await fetch(url);
-    if (!res.ok) return null;
-    const text = await res.text();
-    // Extraer SOLO el frontmatter YAML (entre el primer --- y el siguiente ---)
-    const m = text.match(/^---\s*\r?\n([\s\S]*?)\r?\n---/);
-    const yamlText = m ? m[1] : text;
-    let data;
-    try { data = jsyaml.load(yamlText); }
-    catch (e) { return null; }
-    if (!data || typeof data !== 'object') return null;
-    return {
-      nombre:  data.nombre  || data.name  || 'Sin nombre',
-      partido: (data.partido || data.party || partidoFallback || '').toUpperCase(),
-      anio:    data.año || data.anio || data.year || null,
-      estado:  data.estado || data.status || 'Desconocido',
-      coste:   typeof data.coste === 'number' ? data.coste : (parseFloat(data.coste) || 0),
-      lugar:   data.lugar || data.ubicacion || data.place || 'No especificado',
-      resumen: data.resumen || data.summary || ''
-    };
-  } catch (e) { return null; }
-}
-
-async function cargarTodos() {
-  const todos = [];
-  const loadingDet = document.getElementById('loading-detail');
-  for (const [ruta, partido] of [['casos/pp', 'PP'], ['casos/psoe', 'PSOE']]) {
-    const res = await fetch(`https://api.github.com/repos/${OWNER}/${NAME}/contents/${ruta}`);
-    if (!res.ok) throw new Error(`No se pudo listar ${ruta} (HTTP ${res.status})`);
-    const files = (await res.json()).filter(f => f.name.endsWith('.md'));
-    const BATCH = 20;
-    for (let i = 0; i < files.length; i += BATCH) {
-      const lote = files.slice(i, i + BATCH);
-      const parsed = await Promise.all(lote.map(f => fetchCaso(f.download_url, partido)));
-      parsed.forEach(c => { if (c) todos.push(c); });
-      if (loadingDet) loadingDet.textContent = `Cargados ${todos.length} casos…`;
-    }
-  }
-  return todos;
-}
-
-window.__libsReady.then(async () => {
+(function () {
   const loadingEl  = document.getElementById('loading');
   const errorEl    = document.getElementById('error');
   const errorMsgEl = document.getElementById('error-message');
+  const noDataEl   = document.getElementById('no-data');
   const contentEl  = document.getElementById('content');
 
   loadingEl.style.display = 'block';
-  try {
-    const allCasos = await cargarTodos();
-    if (!allCasos.length) throw new Error('No se cargó ningún caso.');
-    allCasos.sort((a, b) => a.nombre.localeCompare(b.nombre));
 
-    renderStats(computeStats(allCasos));
-    renderCharts(computeStats(allCasos));
+  if (!window.__CASOS || !Array.isArray(window.__CASOS) || !window.__CASOS.length) {
+    loadingEl.style.display = 'none';
+    noDataEl.style.display = 'block';
+    return;
+  }
+
+  try {
+    const allCasos = window.__CASOS.slice().sort((a, b) => a.nombre.localeCompare(b.nombre));
+    const stats = computeStats(allCasos);
+    renderStats(stats);
+    renderCharts(stats);
     setupFilters(allCasos);
 
     loadingEl.style.display = 'none';
     contentEl.style.display = 'block';
     document.getElementById('footer-count').textContent = allCasos.length;
+    document.getElementById('footer-count-nav').textContent = allCasos.length;
   } catch (err) {
-    console.error('Error:', err);
+    console.error(err);
     loadingEl.style.display = 'none';
     errorEl.style.display = 'block';
     errorMsgEl.textContent = err.message;
   }
-});
 
-function computeStats(casos) {
-  const total = casos.length;
-  const pp    = casos.filter(c => c.partido === 'PP').length;
-  const psoe  = casos.filter(c => c.partido === 'PSOE').length;
-  const costeTotal = casos.reduce((s, c) => s + c.coste, 0);
-  const porAnio = {};
-  casos.forEach(c => { if (c.anio && !isNaN(c.anio)) porAnio[c.anio] = (porAnio[c.anio] || 0) + 1; });
-  const anios = Object.keys(porAnio).sort((a, b) => a - b);
-  return { total, pp, psoe, costeTotal, anios, conteoAnios: anios.map(a => porAnio[a]) };
-}
-
-function renderStats(s) {
-  document.getElementById('total-casos').textContent = s.total;
-  document.getElementById('total-pp').textContent    = s.pp;
-  document.getElementById('total-psoe').textContent  = s.psoe;
-  document.getElementById('total-coste').textContent = formatCurrency(s.costeTotal);
-}
-
-function renderCharts(s) {
-  new Chart(document.getElementById('chart-partido'), {
-    type: 'doughnut',
-    data: { labels: ['PP', 'PSOE'], datasets: [{ data: [s.pp, s.psoe], backgroundColor: ['#0d6efd', '#dc3545'], borderWidth: 0 }] },
-    options: { responsive: true, plugins: { legend: { position: 'bottom' }, tooltip: { callbacks: { label: c => `${c.label}: ${c.raw} casos` } } } }
-  });
-  new Chart(document.getElementById('chart-anio'), {
-    type: 'bar',
-    data: { labels: s.anios, datasets: [{ label: 'Casos', data: s.conteoAnios, backgroundColor: '#0d6efd', borderRadius: 6 }] },
-    options: { responsive: true, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { stepSize: 5 } }, x: { grid: { display: false } } } }
-  });
-}
-
-function renderTable(casos) {
-  const tbody = document.getElementById('table-body');
-  tbody.innerHTML = '';
-  if (!casos.length) {
-    tbody.innerHTML = '<tr><td colspan="6" class="text-center text-muted py-4">Sin resultados.</td></tr>';
-    return;
+  function computeStats(casos) {
+    const total = casos.length;
+    const pp    = casos.filter(c => c.partido === 'PP').length;
+    const psoe  = casos.filter(c => c.partido === 'PSOE').length;
+    const vox   = casos.filter(c => c.partido === 'VOX').length;
+    const costeTotal = casos.reduce((s, c) => s + (Number(c.coste) || 0), 0);
+    const porAnio = {};
+    casos.forEach(c => { if (c.anio && !isNaN(c.anio)) porAnio[c.anio] = (porAnio[c.anio] || 0) + 1; });
+    const anios = Object.keys(porAnio).sort((a, b) => a - b);
+    return { total, pp, psoe, vox, costeTotal, anios, conteoAnios: anios.map(a => porAnio[a]) };
   }
-  casos.slice(0, 500).forEach(c => {
-    const tr = document.createElement('tr');
-    const badge = c.partido === 'PP' ? 'badge-pp' : 'badge-psoe';
-    tr.innerHTML = `
-      <td><strong>${escapeHtml(c.nombre)}</strong></td>
-      <td><span class="badge ${badge}">${escapeHtml(c.partido)}</span></td>
-      <td>${c.anio || '—'}</td>
-      <td>${escapeHtml(c.estado)}</td>
-      <td class="coste">${c.coste > 0 ? formatCurrency(c.coste) : '—'}</td>
-      <td>${escapeHtml(c.lugar)}</td>`;
-    tbody.appendChild(tr);
-  });
-}
 
-function setupFilters(allCasos) {
-  const fp = document.getElementById('filter-partido');
-  const si = document.getElementById('search-input');
-  const ss = document.getElementById('sort-select');
-  const rb = document.getElementById('reset-filters');
+  function renderStats(s) {
+    document.getElementById('total-casos').textContent = s.total;
+    document.getElementById('total-pp').textContent    = s.pp;
+    document.getElementById('total-psoe').textContent  = s.psoe;
+    document.getElementById('total-vox').textContent   = s.vox;
+    document.getElementById('total-coste').textContent = formatCurrency(s.costeTotal);
+  }
 
-  function apply() {
-    const partido = fp.value;
-    const search  = si.value.toLowerCase().trim();
-    const sort    = ss.value;
-    let filtered = allCasos.filter(c => {
-      const mp = partido === 'todos' || c.partido === partido;
-      const ms = !search || c.nombre.toLowerCase().includes(search) || c.lugar.toLowerCase().includes(search);
-      return mp && ms;
-    });
-    filtered.sort((a, b) => {
-      switch (sort) {
-        case 'nombre':     return a.nombre.localeCompare(b.nombre);
-        case 'coste-desc': return b.coste - a.coste;
-        case 'coste-asc':  return a.coste - b.coste;
-        case 'anio-desc':  return (b.anio || 0) - (a.anio || 0);
-        case 'anio-asc':   return (a.anio || 0) - (b.anio || 0);
+  function renderCharts(s) {
+    new Chart(document.getElementById('chart-partido'), {
+      type: 'doughnut',
+      data: {
+        labels: ['PP', 'PSOE', 'VOX'],
+        datasets: [{ data: [s.pp, s.psoe, s.vox], backgroundColor: ['#0d6efd', '#dc3545', '#00a651'], borderWidth: 0 }]
+      },
+      options: {
+        responsive: true,
+        plugins: {
+          legend: { position: 'bottom' },
+          tooltip: { callbacks: { label: c => `${c.label}: ${c.raw} casos` } }
+        }
       }
-      return 0;
     });
-    renderTable(filtered);
+    new Chart(document.getElementById('chart-anio'), {
+      type: 'bar',
+      data: {
+        labels: s.anios,
+        datasets: [{ label: 'Casos', data: s.conteoAnios, backgroundColor: '#0d6efd', borderRadius: 6 }]
+      },
+      options: {
+        responsive: true,
+        plugins: { legend: { display: false } },
+        scales: { y: { beginAtZero: true, ticks: { stepSize: 5 } }, x: { grid: { display: false } } }
+      }
+    });
   }
 
-  fp.addEventListener('change', apply);
-  si.addEventListener('input', apply);
-  ss.addEventListener('change', apply);
-  rb.addEventListener('click', () => { fp.value = 'todos'; si.value = ''; ss.value = 'nombre'; apply(); });
-  apply();
-}
+  function badgeClass(partido) {
+    if (partido === 'PP')   return 'badge-pp';
+    if (partido === 'PSOE') return 'badge-psoe';
+    if (partido === 'VOX')  return 'badge-vox';
+    return 'badge-otros';
+  }
 
-function formatCurrency(v) {
-  if (!v) return '—';
-  return new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR', minimumFractionDigits: 0, maximumFractionDigits: 0 }).format(v);
-}
-function escapeHtml(t) {
-  if (!t) return '';
-  const d = document.createElement('div');
-  d.textContent = t;
-  return d.innerHTML;
-}
+  function renderTable(casos) {
+    const tbody = document.getElementById('table-body');
+    tbody.innerHTML = '';
+    if (!casos.length) {
+      tbody.innerHTML = '<tr><td colspan="6" class="text-center text-muted py-4">No se encontraron casos con los filtros seleccionados.</td></tr>';
+      return;
+    }
+    casos.slice(0, 500).forEach(c => {
+      const tr = document.createElement('tr');
+      tr.innerHTML = `
+        <td><strong>${escapeHtml(c.nombre)}</strong></td>
+        <td><span class="badge ${badgeClass(c.partido)}">${escapeHtml(c.partido || '—')}</span></td>
+        <td>${c.anio || '—'}</td>
+        <td>${escapeHtml(c.estado || '—')}</td>
+        <td class="coste">${c.coste > 0 ? formatCurrency(c.coste) : '—'}</td>
+        <td>${escapeHtml(c.lugar || '—')}</td>`;
+      tbody.appendChild(tr);
+    });
+    if (casos.length > 500) {
+      const tr = document.createElement('tr');
+      tr.innerHTML = `<td colspan="6" class="text-center text-muted">Mostrando 500 de ${casos.length} casos. Usa los filtros para refinar.</td>`;
+      tbody.appendChild(tr);
+    }
+  }
+
+  function setupFilters(allCasos) {
+    const fp = document.getElementById('filter-partido');
+    const si = document.getElementById('search-input');
+    const ss = document.getElementById('sort-select');
+    const rb = document.getElementById('reset-filters');
+
+    function apply() {
+      const partido = fp.value;
+      const search  = si.value.toLowerCase().trim();
+      const sort    = ss.value;
+      let filtered = allCasos.filter(c => {
+        const mp = partido === 'todos' || c.partido === partido;
+        const ms = !search ||
+          (c.nombre && c.nombre.toLowerCase().includes(search)) ||
+          (c.lugar && c.lugar.toLowerCase().includes(search)) ||
+          (c.resumen && c.resumen.toLowerCase().includes(search));
+        return mp && ms;
+      });
+      filtered.sort((a, b) => {
+        switch (sort) {
+          case 'nombre':     return a.nombre.localeCompare(b.nombre);
+          case 'coste-desc': return (b.coste || 0) - (a.coste || 0);
+          case 'coste-asc':  return (a.coste || 0) - (b.coste || 0);
+          case 'anio-desc':  return (b.anio || 0) - (a.anio || 0);
+          case 'anio-asc':   return (a.anio || 0) - (b.anio || 0);
+        }
+        return 0;
+      });
+      renderTable(filtered);
+    }
+
+    fp.addEventListener('change', apply);
+    si.addEventListener('input', apply);
+    ss.addEventListener('change', apply);
+    rb.addEventListener('click', () => { fp.value = 'todos'; si.value = ''; ss.value = 'nombre'; apply(); });
+    apply();
+  }
+
+  function formatCurrency(v) {
+    if (!v) return '—';
+    return new Intl.NumberFormat('es-ES', {
+      style: 'currency', currency: 'EUR',
+      minimumFractionDigits: 0, maximumFractionDigits: 0
+    }).format(v);
+  }
+
+  function escapeHtml(t) {
+    if (!t) return '';
+    const d = document.createElement('div');
+    d.textContent = t;
+    return d.innerHTML;
+  }
+})();
 </script>
 </body>
 </html>
