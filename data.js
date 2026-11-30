@@ -3700,8 +3700,7 @@ window.__CASOS = [
     "coste": 100000,
     "lugar": "Valencia",
     "resumen": "La organización juvenil Revuelta, afín a VOX, gestionó donaciones para las víctimas de la DANA. Una conversación filtrada revela que la dirección de VOX conocía presuntas irregularidades contables y que 100.000 euros recaudados permanecían en las cuentas de la asociación. Jorge Buxadé habría pedido 'liquidar' el asunto.[reference:8]"
-  }
- 
+  },
   {
     "nombre": "Caso Gürtel (Caja B del PP)",
     "partido": "PP",
@@ -3771,8 +3770,7 @@ window.__CASOS = [
     "lugar": "Nacional",
     "resumen": "El empresario Joaquín Parra, vinculado al entorno del PSOE, fue condenado en 2026 a 10 años de prisión por dirigir una red que defraudó 13,1 millones de euros de IVA en la venta de combustible.",
     "implicados": ["Joaquín Parra"]
-  }
-  
+  },
   {
     "nombre": "Caso Ábalos / Koldo (Mascarillas)",
     "partido": "PSOE",
