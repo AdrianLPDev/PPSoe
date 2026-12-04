@@ -207,6 +207,7 @@
     const stats = computeStats(allCasos);
     renderStats(stats);
     renderCharts(stats, allCasos);
+    setupDineroChart(allCasos);
     setupFilters(allCasos);
 
     loadingEl.style.display = 'none';
@@ -288,125 +289,107 @@
     });
   }
 
-  // ---- Dinero por partido ----
-const porPartidoDinero = {};
-casos.forEach(c => {
-  const p = c.partido || 'Desconocido';
-  const coste = Number(c.coste) || 0;
-  if (!porPartidoDinero[p]) porPartidoDinero[p] = 0;
-  porPartidoDinero[p] += coste;
-});
-
-const partidosDinero = Object.entries(porPartidoDinero)
-  .map(([nombre, dinero]) => ({ nombre, dinero }))
-  .sort((a, b) => b.dinero - a.dinero);
-
-// Paleta de colores (puedes reutilizar la que ya tengas)
-const colorPartido = p => ({
-  'PP': '#0d6efd',
-  'PSOE': '#dc3545',
-  'VOX': '#00a651',
-  'AP': '#0ea5e9',
-  'PSA': '#7c3aed',
-  'UM': '#059669'
-}[p] || '#6c757d');
-
-let chartDinero = null;
-
-function renderChartDinero(escalaLog = false) {
-  if (chartDinero) chartDinero.destroy();
-
-  chartDinero = new Chart(document.getElementById('chartDinero'), {
-    type: 'bar',
-    data: {
-      labels: partidosDinero.map(p => p.nombre),
-      datasets: [{
-        label: 'Dinero (€)',
-        data: partidosDinero.map(p => escalaLog ? Math.max(p.dinero, 1) : p.dinero),
-        backgroundColor: partidosDinero.map(p => colorPartido(p.nombre)),
-        borderRadius: 6
-      }]
-    },
-    options: {
-      indexAxis: 'y',
-      responsive: true,
-      maintainAspectRatio: false,
-      plugins: {
-        legend: { display: false },
-        tooltip: {
-          callbacks: {
-            label: ctx => {
-              const original = partidosDinero[ctx.dataIndex].dinero;
-              return new Intl.NumberFormat('es-ES', {
-                style: 'currency',
-                currency: 'EUR',
-                maximumFractionDigits: 0
-              }).format(original);
-            }
-          }
-        }
-      },
-      scales: {
-        x: {
-          type: escalaLog ? 'logarithmic' : 'linear',
-          beginAtZero: !escalaLog,
-          ticks: {
-            callback: v => {
-              if (v >= 1e9) return (v / 1e9).toLocaleString('es-ES') + ' mil M€';
-              if (v >= 1e6) return (v / 1e6).toLocaleString('es-ES') + ' M€';
-              return v.toLocaleString('es-ES') + ' €';
-            }
-          }
-        }
-      }
-    }
-  });
-}
-
-// Render inicial y toggle
-renderChartDinero(false);
-document.getElementById('logScale').addEventListener('change', e => {
-  renderChartDinero(e.target.checked);
-});
-
-// ---- Tabla top 25 por importe ----
-const topImportes = [...casos]
-  .filter(c => (Number(c.coste) || 0) > 0)
-  .sort((a, b) => (Number(b.coste) || 0) - (Number(a.coste) || 0))
-  .slice(0, 25);
-
-const fmtEUR = n => new Intl.NumberFormat('es-ES', {
-  style: 'currency',
-  currency: 'EUR',
-  maximumFractionDigits: 0
-}).format(n || 0);
-
-const tbody = document.getElementById('tablaTopImportes');
-tbody.innerHTML = topImportes.map((c, i) => {
-  const badgeClass = c.partido === 'PP' ? 'bg-primary'
-                   : c.partido === 'PSOE' ? 'bg-danger'
-                   : 'bg-secondary';
-  return `
-    <tr>
-      <td>${i + 1}</td>
-      <td>${c.nombre || '—'}</td>
-      <td><span class="badge ${badgeClass}">${c.partido || '?'}</span></td>
-      <td>${c.anio ?? '—'}</td>
-      <td class="text-truncate" style="max-width: 220px;" title="${c.lugar || ''}">
-        ${c.lugar || '—'}
-      </td>
-      <td class="text-end fw-bold">${fmtEUR(Number(c.coste) || 0)}</td>
-    </tr>
-  `;
-}).join('');
-
   function badgeClass(partido) {
     if (partido === 'PP')   return 'badge-pp';
     if (partido === 'PSOE') return 'badge-psoe';
     if (partido === 'VOX')  return 'badge-vox';
     return 'badge-otros';
   }
+// ---- Dinero por partido + Top 25 por importe ----
+function setupDineroChart(casos) {
+  const porPartidoDinero = {};
+  casos.forEach(c => {
+    const p = c.partido || 'Desconocido';
+    porPartidoDinero[p] = (porPartidoDinero[p] || 0) + (Number(c.coste) || 0);
+  });
 
+  const partidosDinero = Object.entries(porPartidoDinero)
+    .map(([nombre, dinero]) => ({ nombre, dinero }))
+    .sort((a, b) => b.dinero - a.dinero);
+
+  const colorPartido = p => ({
+    'PP':   '#0d6efd',
+    'PSOE': '#dc3545',
+    'VOX':  '#00a651',
+    'AP':   '#0ea5e9',
+    'PSA':  '#7c3aed',
+    'UM':   '#059669'
+  }[p] || '#6c757d');
+
+  let chartDinero = null;
+
+  function renderChartDinero(escalaLog = false) {
+    if (chartDinero) chartDinero.destroy();
+    chartDinero = new Chart(document.getElementById('chartDinero'), {
+      type: 'bar',
+      data: {
+        labels: partidosDinero.map(p => p.nombre),
+        datasets: [{
+          label: 'Dinero (€)',
+          data: partidosDinero.map(p => escalaLog ? Math.max(p.dinero, 1) : p.dinero),
+          backgroundColor: partidosDinero.map(p => colorPartido(p.nombre)),
+          borderRadius: 6
+        }]
+      },
+      options: {
+        indexAxis: 'y',
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: { display: false },
+          tooltip: {
+            callbacks: {
+              label: ctx => formatCurrency(partidosDinero[ctx.dataIndex].dinero)
+            }
+          }
+        },
+        scales: {
+          x: {
+            type: escalaLog ? 'logarithmic' : 'linear',
+            beginAtZero: !escalaLog,
+            ticks: {
+              callback: v => {
+                if (v >= 1e9) return (v / 1e9).toLocaleString('es-ES') + ' mil M€';
+                if (v >= 1e6) return (v / 1e6).toLocaleString('es-ES') + ' M€';
+                return v.toLocaleString('es-ES') + ' €';
+              }
+            }
+          }
+        }
+      }
+    });
+  }
+
+  renderChartDinero(false);
+  document.getElementById('logScale').addEventListener('change', e => {
+    renderChartDinero(e.target.checked);
+  });
+
+  // Tabla Top 25 por importe
+  const topImportes = [...casos]
+    .filter(c => (Number(c.coste) || 0) > 0)
+    .sort((a, b) => (Number(b.coste) || 0) - (Number(a.coste) || 0))
+    .slice(0, 25);
+
+  const tbodyTop = document.getElementById('tablaTopImportes');
+  tbodyTop.innerHTML = topImportes.map((c, i) => {
+    const bc = c.partido === 'PP'   ? 'bg-primary'
+             : c.partido === 'PSOE' ? 'bg-danger'
+             : 'bg-secondary';
+    return `
+      <tr>
+        <td>${i + 1}</td>
+        <td>${escapeHtml(c.nombre || '—')}</td>
+        <td><span class="badge ${bc}">${escapeHtml(c.partido || '?')}</span></td>
+        <td>${c.anio ?? '—'}</td>
+        <td class="text-truncate" style="max-width: 220px;" title="${escapeHtml(c.lugar || '')}">
+          ${escapeHtml(c.lugar || '—')}
+        </td>
+        <td class="text-end fw-bold">${formatCurrency(Number(c.coste) || 0)}</td>
+      </tr>
+    `;
+  }).join('');
+}
   function renderTable(casos) {
     const tbody = document.getElementById('table-body');
     tbody.innerHTML = '';
