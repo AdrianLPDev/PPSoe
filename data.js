@@ -3850,5 +3850,14 @@ window.__CASOS = [
     "coste": 0,
     "lugar": "Mallorca, Islas Baleares",
     "resumen": "El vicepresidente segundo del Consell de Mallorca y líder de VOX en la isla, Pedro Bestard, fue citado a declarar como investigado en diciembre de 2026 por el uso particular de tres coches oficiales de la institución. La Fiscalía presentó una querella por malversación tras una denuncia del PSIB. Bestard ha recurrido la admisión a trámite."
+  },
+    {
+    "nombre": "Trama Eólica (Castilla y León)",
+    "partido": "PP",
+    "anio": 2004,
+    "estado": "Sentencia de la Audiencia Provincial de Valladolid (dic. 2026); no firme, pendiente de posible recurso ante el TSJCyL",
+    "coste": 57000000,
+    "lugar": "Castilla y León, España",
+    "resumen": "Trama de corrupción en la autorización de parques eólicos entre 2004 y 2015. El exviceconsejero de Economía Rafael Delgado (PP) y otros cinco acusados fueron condenados por extorsión, prevaricación, cohecho y delitos fiscales. Se acreditaron comisiones por 57,3 millones de euros; las multas suman más de 428 millones y la Junta de Castilla y León podría afrontar 11,2 millones de responsabilidad civil subsidiaria. El tribunal absolvió a los otros cinco procesados."
   }
 ];
